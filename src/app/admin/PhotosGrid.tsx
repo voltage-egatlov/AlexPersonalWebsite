@@ -7,6 +7,7 @@ import {
   deletePhoto,
   movePhoto,
   setFeaturedPhoto,
+  setPhotoFavorite,
   setPhotoFocalPoint,
 } from "./photo-actions";
 
@@ -55,6 +56,17 @@ export default function PhotosGrid({
     });
   }
 
+  function handleFavorite(photo: Photo) {
+    setError(null);
+    startTransition(async () => {
+      try {
+        await setPhotoFavorite(photo.id, section, !photo.isFavorite);
+      } catch {
+        setError("Couldn't update that favorite. Try again.");
+      }
+    });
+  }
+
   // Click anywhere on the thumbnail to pin the point that should stay in
   // frame when this photo gets cropped - matters most for the home hero,
   // which crops in tight on narrow mobile viewports.
@@ -86,7 +98,8 @@ export default function PhotosGrid({
       {error && <p className="inline-error">{error}</p>}
       <p className="admin-photo-hint">
         Click a thumbnail to set its focal point — the spot kept in frame when
-        it&apos;s cropped as the home hero on mobile.
+        it&apos;s cropped as the home hero on mobile. Favorites are shown larger,
+        each on a row of its own.
       </p>
       <ul className="admin-photo-grid">
         {photos.map((photo, i) => (
@@ -111,6 +124,9 @@ export default function PhotosGrid({
                 style={{ left: `${photo.focalX}%`, top: `${photo.focalY}%` }}
               />
               {photo.isFeatured && <span className="admin-photo-badge">Home hero</span>}
+              {photo.isFavorite && (
+                <span className="admin-photo-badge admin-photo-badge--favorite">★ Favorite</span>
+              )}
             </div>
             <div className="admin-photo-actions">
               <button disabled={isPending || i === 0} onClick={() => handleMove(photo, "up")}>
@@ -124,6 +140,13 @@ export default function PhotosGrid({
               </button>
               <button disabled={isPending || photo.isFeatured} onClick={() => handleFeature(photo)}>
                 Set as hero
+              </button>
+              <button
+                disabled={isPending}
+                onClick={() => handleFavorite(photo)}
+                aria-pressed={photo.isFavorite}
+              >
+                {photo.isFavorite ? "★ Unfavorite" : "☆ Favorite"}
               </button>
               <button disabled={isPending} onClick={() => handleDelete(photo)} className="danger">
                 Delete

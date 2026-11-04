@@ -439,6 +439,11 @@ button {
   display: flex;
 }
 
+/* A favorite narrower than the grid (a portrait) sits centered in its row. */
+.tile-row--favorite {
+  justify-content: center;
+}
+
 .tile {
   position: relative;
   flex-shrink: 0;
@@ -869,6 +874,12 @@ button {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   padding: 3px 6px;
+}
+
+.admin-photo-badge--favorite {
+  left: auto;
+  right: 6px;
+  background: var(--ink);
 }
 
 .admin-photo-actions {

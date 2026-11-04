@@ -26,7 +26,12 @@ export default async function PhotoPage() {
         </div>
       ) : (
         <Gallery
-          photos={photos.map((p) => ({ url: p.url, width: p.width, height: p.height }))}
+          photos={photos.map((p) => ({
+            url: p.url,
+            width: p.width,
+            height: p.height,
+            isFavorite: p.isFavorite,
+          }))}
           title="Photo"
         />
       )}

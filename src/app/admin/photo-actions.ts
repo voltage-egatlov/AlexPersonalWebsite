@@ -149,6 +149,23 @@ export async function setFeaturedPhoto(photoId: string, section: Section) {
   revalidateSection(section);
 }
 
+export async function setPhotoFavorite(
+  photoId: string,
+  section: Section,
+  isFavorite: boolean
+) {
+  await requireAdminSession();
+
+  const db = supabaseAdmin();
+  const { error } = await db
+    .from("photos")
+    .update({ is_favorite: isFavorite })
+    .eq("id", photoId);
+  if (error) throw error;
+
+  revalidateSection(section);
+}
+
 // x/y are percentages (0-100) of where the admin clicked in the photo -
 // the point that should stay in frame when object-fit: cover crops it,
 // most visibly on the narrow mobile home hero.

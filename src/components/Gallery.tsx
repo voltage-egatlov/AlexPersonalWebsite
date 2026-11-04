@@ -8,6 +8,7 @@ export type GalleryPhoto = {
   // Null for photos uploaded before dimension tracking existed.
   width: number | null;
   height: number | null;
+  isFavorite?: boolean;
 };
 
 // Justified row layout (the classic Flickr-style gallery): pack photos into
@@ -20,6 +21,11 @@ const DEFAULT_ASPECT = 4 / 3;
 // whole width - only justify it if it's already most of the way there.
 const LAST_ROW_JUSTIFY_THRESHOLD = 0.5;
 const LAST_ROW_MAX_SCALE = 1.35;
+// Favorites get a row to themselves, this much taller than a normal row -
+// capped by the container's width and by most of the viewport's height, so
+// a tall portrait never runs past the bottom of the screen.
+const FAVORITE_SCALE = 1.8;
+const FAVORITE_MAX_VIEWPORT_FRACTION = 0.85;
 
 // Lightbox touch gestures - drag down to dismiss (Photos-app style),
 // swipe left/right to browse. Thresholds are resolved on release rather
@@ -36,20 +42,53 @@ function targetRowHeight(containerWidth: number) {
 }
 
 type RowItem = GalleryPhoto & { aspect: number; index: number };
-type Row = { height: number; items: RowItem[] };
+type Row = { height: number; items: RowItem[]; favorite?: boolean };
 
-function layoutRows(photos: GalleryPhoto[], containerWidth: number): Row[] {
+function layoutRows(
+  photos: GalleryPhoto[],
+  containerWidth: number,
+  viewportHeight: number
+): Row[] {
   if (containerWidth <= 0) return [];
   const rowHeight = targetRowHeight(containerWidth);
+  const favoriteMaxHeight =
+    viewportHeight > 0 ? viewportHeight * FAVORITE_MAX_VIEWPORT_FRACTION : Infinity;
 
   const rows: Row[] = [];
   let current: RowItem[] = [];
   let aspectSum = 0;
+  // A favorite that turns up mid-row waits for that row to fill and close,
+  // so the row in progress isn't left ragged - it lands at most one row
+  // later than its sort position.
+  let pendingFavorites: RowItem[] = [];
+
+  function flushFavorites() {
+    for (const item of pendingFavorites) {
+      rows.push({
+        height: Math.min(
+          containerWidth / item.aspect,
+          rowHeight * FAVORITE_SCALE,
+          favoriteMaxHeight
+        ),
+        items: [item],
+        favorite: true,
+      });
+    }
+    pendingFavorites = [];
+  }
 
   photos.forEach((photo, index) => {
     const aspect =
       photo.width && photo.height ? photo.width / photo.height : DEFAULT_ASPECT;
-    current.push({ ...photo, aspect, index });
+    const item = { ...photo, aspect, index };
+
+    if (photo.isFavorite) {
+      pendingFavorites.push(item);
+      if (current.length === 0) flushFavorites();
+      return;
+    }
+
+    current.push(item);
     aspectSum += aspect;
 
     const naturalWidth = aspectSum * rowHeight + (current.length - 1) * GAP;
@@ -58,6 +97,7 @@ function layoutRows(photos: GalleryPhoto[], containerWidth: number): Row[] {
       rows.push({ height: availableWidth / aspectSum, items: current });
       current = [];
       aspectSum = 0;
+      flushFavorites();
     }
   });
 
@@ -70,6 +110,7 @@ function layoutRows(photos: GalleryPhoto[], containerWidth: number): Row[] {
       : rowHeight;
     rows.push({ height, items: current });
   }
+  flushFavorites();
 
   return rows;
 }
@@ -88,6 +129,7 @@ export default function Gallery({
 
   const gridRef = useRef<HTMLDivElement>(null);
   const [containerWidth, setContainerWidth] = useState(0);
+  const [viewportHeight, setViewportHeight] = useState(0);
 
   useEffect(() => {
     const el = gridRef.current;
@@ -95,6 +137,10 @@ export default function Gallery({
     const observer = new ResizeObserver((entries) => {
       const width = entries[0]?.contentRect.width;
       if (width) setContainerWidth(width);
+      // clientHeight (the layout viewport) rather than innerHeight - it
+      // doesn't change as mobile browser toolbars slide in and out, which
+      // would otherwise reflow the grid mid-scroll.
+      setViewportHeight(document.documentElement.clientHeight);
     });
     observer.observe(el);
     return () => observer.disconnect();
@@ -115,8 +161,8 @@ export default function Gallery({
   }, []);
 
   const rows = useMemo(
-    () => layoutRows(photos, containerWidth),
-    [photos, containerWidth]
+    () => layoutRows(photos, containerWidth, viewportHeight),
+    [photos, containerWidth, viewportHeight]
   );
 
   const close = useCallback(() => setOpenIndex(null), []);
@@ -242,7 +288,11 @@ export default function Gallery({
     <>
       <div ref={gridRef} className="tile-grid" style={{ gap: GAP }}>
         {rows.map((row, ri) => (
-          <div key={ri} className="tile-row" style={{ gap: GAP }}>
+          <div
+            key={ri}
+            className={row.favorite ? "tile-row tile-row--favorite" : "tile-row"}
+            style={{ gap: GAP }}
+          >
             {row.items.map((item) => (
               <button
                 key={`${item.url}-${item.index}`}

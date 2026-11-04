@@ -11,6 +11,8 @@ export type Photo = {
   section: Section;
   sortOrder: number;
   isFeatured: boolean;
+  // Shown larger on the public gallery - see Gallery's layoutRows.
+  isFavorite: boolean;
   // Null for photos uploaded before dimension tracking existed - callers
   // fall back to a default aspect ratio.
   width: number | null;
@@ -23,7 +25,7 @@ export type Photo = {
 };
 
 const PHOTO_COLUMNS =
-  "id, storage_path, section, sort_order, is_featured, width, height, focal_x, focal_y";
+  "id, storage_path, section, sort_order, is_featured, is_favorite, width, height, focal_x, focal_y";
 
 function publicUrlFor(path: string) {
   return supabaseAdmin().storage.from(PHOTOS_BUCKET).getPublicUrl(path).data
@@ -36,6 +38,7 @@ function toPhoto(p: {
   section: Section;
   sort_order: number;
   is_featured: boolean;
+  is_favorite: boolean;
   width: number | null;
   height: number | null;
   focal_x: number;
@@ -48,6 +51,7 @@ function toPhoto(p: {
     section: p.section,
     sortOrder: p.sort_order,
     isFeatured: p.is_featured,
+    isFavorite: p.is_favorite,
     width: p.width,
     height: p.height,
     focalX: p.focal_x,
