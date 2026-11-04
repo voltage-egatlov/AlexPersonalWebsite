@@ -40,3 +40,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# agent coordination
+.agent-logbook.md
+.agent-logbook.lock

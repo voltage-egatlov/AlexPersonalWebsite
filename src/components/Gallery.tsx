@@ -29,9 +29,10 @@ const SWIPE_NAV_THRESHOLD = 55;
 const SWIPE_NAV_MAX_DURATION = 600;
 
 function targetRowHeight(containerWidth: number) {
-  if (containerWidth < 480) return 130;
-  if (containerWidth < 900) return 190;
-  return 260;
+  if (containerWidth < 480) return 230;
+  if (containerWidth < 900) return 320;
+  if (containerWidth < 1600) return 420;
+  return 500;
 }
 
 type RowItem = GalleryPhoto & { aspect: number; index: number };
